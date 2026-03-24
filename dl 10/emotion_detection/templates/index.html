@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Detection Feed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --border: #334155;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            --radius: 12px;
+            --happy: #10b981;
+            --sad: #3b82f6;
+            --angry: #ef4444;
+            --fear: #f59e0b;
+            --surprise: #8b5cf6;
+            --neutral: #64748b;
+            --disgust: #14b8a6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 2rem 0;
+            border-bottom: 1px solid var(--border);
+            background-color: var(--bg-card);
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 2rem;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #e2e8f0;
+        }
+
+        /* Video Feed Section */
+        .video-container {
+            position: relative;
+            border-radius: var(--radius);
+            overflow: hidden;
+            background-color: #000;
+            aspect-ratio: 4/3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed var(--border);
+            min-height: 480px;
+        }
+
+        #video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .overlay-status {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 5;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #ef4444; /* red when off, green when on */
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .status-dot.active {
+            background-color: #10b981;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+        
+        .btn-outline:hover {
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Emotion Results Section */
+        .results-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .primary-emotion {
+            text-align: center;
+            padding: 2rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .emoji-display {
+            font-size: 5rem;
+            line-height: 1;
+            margin-bottom: 1rem;
+            animation: bounce 2s infinite ease-in-out;
+            display: inline-block;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .emotion-name {
+            font-size: 2rem;
+            font-weight: 700;
+            text-transform: capitalize;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .emotion-confidence {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        /* Confidence Bars */
+        .confidence-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .confidence-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .confidence-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            text-transform: capitalize;
+        }
+
+        .progress-bg {
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Emotion colors */
+        .color-happy { background-color: var(--happy); }
+        .color-sad { background-color: var(--sad); }
+        .color-angry { background-color: var(--angry); }
+        .color-fear { background-color: var(--fear); }
+        .color-surprise { background-color: var(--surprise); }
+        .color-neutral { background-color: var(--neutral); }
+        .color-disgust { background-color: var(--disgust); }
+
+        /* History Log */
+        .history-log {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .log-container {
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 1rem;
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .log-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .log-emotion {
+            font-weight: 600;
+        }
+
+        /* Scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark); 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border); 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted); 
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>FER-2013 Emotion Engine</h1>
+        <p>Real-time facial expression analysis utilizing deep learning</p>
+    </header>
+
+    <div class="container">
+        <!-- Main Video / Image Feed Area -->
+        <div class="card glass-panel">
+            <h2 class="section-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                Camera Feed
+            </h2>
+            
+            <div class="video-container">
+                <div class="overlay-status">
+                    <span class="status-dot active" id="camera-status"></span>
+                    <span id="status-text">Live Feed</span>
+                </div>
+                
+                <!-- Flask Video Feed. Pointing to /video_feed endpoint -->
+                <img id="video-feed" src="{{ url_for('video_feed') if 'video_feed' in request.endpoint else '#' }}" alt="Webcam Feed" style="display: none;" onerror="this.style.display='none'; document.getElementById('placeholder').style.display='flex';">
+                
+                <div id="placeholder" style="display: flex; flex-direction: column; align-items: center; color: var(--text-muted);">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem;"><rect x="2" y="2" width="20" height="20" rx="2.5" ry="2.5"></rect><line x1="18" y1="2" x2="18" y2="22"></line><line x1="6" y1="2" x2="6" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="22" y2="7"></line><line x1="2" y1="17" x2="22" y2="17"></line></svg>
+                    <p>Camera is ready</p>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" id="start-webcam">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                    Start Webcam
+                </button>
+                <button class="btn btn-outline" id="stop-webcam">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>
+                    Stop Feed
+                </button>
+                
+                <form id="upload-form" action="/upload" method="post" enctype="multipart/form-data" style="display:inline;">
+                    <label class="btn btn-outline" for="image-upload" style="margin: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                        Upload Image
+                    </label>
+                    <input type="file" id="image-upload" name="file" accept="image/*" onchange="document.getElementById('upload-form').submit()">
+                </form>
+            </div>
+        </div>
+
+        <!-- Analysis Sidebar -->
+        <div class="results-panel">
+            
+            <div class="card glass-panel">
+                <h2 class="section-title">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    Analysis
+                </h2>
+                
+                <div class="primary-emotion">
+                    <div class="emoji-display" id="current-emoji">😐</div>
+                    <div class="emotion-name" id="current-emotion">Neutral</div>
+                    <div class="emotion-confidence" id="current-confidence">Waiting for feed...</div>
+                </div>
+
+                <div class="confidence-list">
+                    <h3 style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">Confidence Scores</h3>
+                    
+                    <div class="confidence-item">
+                        <div class="confidence-header">
+                            <span>Happy 😊</span>
+                            <span id="score-happy">0%</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar color-happy" id="bar-happy" style="width: 0%;"></div></div>
+                    </div>
+                    
+                    <div class="confidence-item">
+                        <div class="confidence-header">
+                            <span>Sad 😢</span>
+                            <span id="score-sad">0%</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar color-sad" id="bar-sad" style="width: 0%;"></div></div>
+                    </div>
+                    
+                    <div class="confidence-item">
+                        <div class="confidence-header">
+                            <span>Angry 😠</span>
+                            <span id="score-angry">0%</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar color-angry" id="bar-angry" style="width: 0%;"></div></div>
+                    </div>
+
+                    <div class="confidence-item">
+                        <div class="confidence-header">
+                            <span>Surprise 😲</span>
+                            <span id="score-surprise">0%</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar color-surprise" id="bar-surprise" style="width: 0%;"></div></div>
+                    </div>
+                    
+                    <div class="confidence-item">
+                        <div class="confidence-header">
+                            <span>Fear 😨</span>
+                            <span id="score-fear">0%</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar color-fear" id="bar-fear" style="width: 0%;"></div></div>
+                    </div>
+
+                    <div class="confidence-item">
+                        <div class="confidence-header">
+                            <span>Disgust 🤢</span>
+                            <span id="score-disgust">0%</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar color-disgust" id="bar-disgust" style="width: 0%;"></div></div>
+                    </div>
+
+                    <div class="confidence-item">
+                        <div class="confidence-header">
+                            <span>Neutral 😐</span>
+                            <span id="score-neutral">0%</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar color-neutral" id="bar-neutral" style="width: 0%;"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card glass-panel history-log">
+                <h2 class="section-title" style="margin-bottom: 1rem;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    Timeline Log
+                </h2>
+                <div class="log-container" id="log-container">
+                    <div class="log-entry" style="color: var(--text-muted); text-align: center; justify-content: center; font-style: italic;">
+                        Waiting for detections...
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Script to handle dynamic UI updates if polling from /emotion_stats endpoint -->
+    <script>
+        const emojiMap = {
+            'happy': '😊',
+            'sad': '😢',
+            'angry': '😠',
+            'surprise': '😲',
+            'fear': '😨',
+            'disgust': '🤢',
+            'neutral': '😐'
+        };
+
+        const startBtn = document.getElementById('start-webcam');
+        const stopBtn = document.getElementById('stop-webcam');
+        const videoFeed = document.getElementById('video-feed');
+        const placeholder = document.getElementById('placeholder');
+        const cameraStatus = document.getElementById('camera-status');
+        const statusText = document.getElementById('status-text');
+        const logContainer = document.getElementById('log-container');
+
+        let emotionPolling;
+
+        startBtn.addEventListener('click', () => {
+            // Point the image source to Flask's video feed endpoint
+            videoFeed.src = "{{ url_for('video_feed') if 'video_feed' in request.endpoint else '/video_feed' }}";
+            videoFeed.style.display = 'block';
+            placeholder.style.display = 'none';
+            
+            cameraStatus.classList.add('active');
+            cameraStatus.style.backgroundColor = '#10b981';
+            cameraStatus.style.boxShadow = '0 0 10px #10b981';
+            statusText.innerText = 'Live Feed Active';
+            
+            logContainer.innerHTML = '';
+            startPolling();
+        });
+
+        stopBtn.addEventListener('click', () => {
+            // Stop the feed by un-setting the source
+            videoFeed.src = "";
+            videoFeed.style.display = 'none';
+            placeholder.style.display = 'flex';
+            
+            cameraStatus.classList.remove('active');
+            cameraStatus.style.backgroundColor = '#ef4444';
+            cameraStatus.style.boxShadow = 'none';
+            statusText.innerText = 'Camera Off';
+            
+            stopPolling();
+            resetUI();
+        });
+
+        // Function to poll statistics from backend (Requires a /emotion_stats endpoint in app.py)
+        function startPolling() {
+            // Poll every 1 second
+            emotionPolling = setInterval(async () => {
+                try {
+                    const res = await fetch('/emotion_stats');
+                    if (res.ok) {
+                        const data = await res.json();
+                        updateUI(data);
+                    }
+                } catch (e) {
+                    console.log('Waiting for stats endpoint...');
+                }
+            }, 1000);
+        }
+
+        function stopPolling() {
+            if(emotionPolling) clearInterval(emotionPolling);
+        }
+
+        function updateUI(data) {
+            if(!data || !data.dominant_emotion) return;
+
+            const domEmotion = data.dominant_emotion.toLowerCase();
+            document.getElementById('current-emotion').innerText = domEmotion;
+            document.getElementById('current-emoji').innerText = emojiMap[domEmotion] || '❓';
+            document.getElementById('current-confidence').innerText = `Confidence: ${data.confidence}%`;
+
+            for (const [emotion, score] of Object.entries(data.scores)) {
+                const perc = parseInt(score);
+                const bar = document.getElementById(`bar-${emotion}`);
+                const scoreText = document.getElementById(`score-${emotion}`);
+                if(bar && scoreText) {
+                    bar.style.width = `${perc}%`;
+                    scoreText.innerText = `${perc}%`;
+                }
+            }
+
+            addLog(domEmotion, data.confidence);
+        }
+
+        let lastLoggedEmotion = null;
+        function addLog(emotion, confidence) {
+            // Only log if predominant emotion changes
+            if(emotion === lastLoggedEmotion) return;
+            lastLoggedEmotion = emotion;
+
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `
+                <span class="log-time">${time}</span>
+                <span class="log-emotion" style="text-transform:capitalize;">${emojiMap[emotion] || ''} ${emotion}</span>
+                <span style="color:var(--text-muted);font-size:0.8rem;">${confidence}%</span>
+            `;
+            
+            logContainer.prepend(entry);
+        }
+
+        function resetUI() {
+            document.getElementById('current-emotion').innerText = 'Paused';
+            document.getElementById('current-emoji').innerText = '⏸️';
+            document.getElementById('current-confidence').innerText = 'Awaiting feed...';
+            
+            const emotions = ['happy', 'sad', 'angry', 'surprise', 'fear', 'disgust', 'neutral'];
+            emotions.forEach(em => {
+                const bar = document.getElementById(`bar-${em}`);
+                const score = document.getElementById(`score-${em}`);
+                if(bar) bar.style.width = '0%';
+                if(score) score.innerText = '0%';
+            });
+        }
+    </script>
+</body>
+</html>
